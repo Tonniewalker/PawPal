@@ -10,7 +10,7 @@ import { getSpecies } from '../species'
 // ตำแหน่งเป็น % ของสนาม
 
 const TREATS = ['🍖', '🍎', '🍪', '🥛', '🍰']
-const PET_W = 26 // ความกว้างตัวน้อง
+const PET_W = 26 // ความกว้างสัตว์เลี้ยง
 const CATCH_TOP = 74 // ช่วง y ที่รับของได้
 const CATCH_BOTTOM = 90
 
@@ -83,7 +83,7 @@ export default function Play({ pet, now, care }) {
       g.elapsed += dt
       const progress = Math.min(1, g.elapsed / GAME.durationSec)
 
-      // น้องค่อย ๆ วิ่งตามนิ้ว
+      // สัตว์เลี้ยงวิ่งตามนิ้ว
       g.petX += (g.targetX - g.petX) * Math.min(1, dt * 14)
 
       // ปล่อยของใหม่ ยิ่งนานยิ่งถี่
@@ -193,13 +193,13 @@ export default function Play({ pet, now, care }) {
         </span>
       ))}
 
-      {/* ตัวน้อง */}
+      {/* สัตว์เลี้ยง */}
       <div
         className="pointer-events-none absolute bottom-[6%] z-10 flex -translate-x-1/2 justify-center"
         style={{ left: `${g.petX}%`, width: `${PET_W}%` }}
         data-testid="game-pet"
       >
-        <PetAvatar species={pet.species} face={hurt ? 'sad' : 'happy'} level={level} label={`${getSpecies(pet.species).label} ${pet.name}`} />
+        <PetAvatar species={pet.species} face={hurt ? 'sad' : 'happy'} level={level} outfit={pet.worn} label={`${getSpecies(pet.species).label} ${pet.name}`} />
       </div>
 
       {/* ===== หน้าจอก่อนเริ่ม / นับถอยหลัง / สรุปผล ===== */}

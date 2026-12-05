@@ -1,4 +1,4 @@
-// น้องนก
+// นก
 import { Blush, Drop, Eyes, INK, LevelTag, TONGUE } from './parts'
 
 const C = {

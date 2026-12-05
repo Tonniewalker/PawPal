@@ -16,6 +16,7 @@ const ICONS = {
   bonus: '🎁',
   game: '🎮',
   toy: '🧸',
+  outfit: '👒',
   rename: '✏️',
   return: '👋',
 }

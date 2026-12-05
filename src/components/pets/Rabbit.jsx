@@ -1,4 +1,4 @@
-// น้องกระต่าย
+// กระต่าย
 import { Blush, Collar, Drop, Eyes, INK, TONGUE } from './parts'
 
 const C = {

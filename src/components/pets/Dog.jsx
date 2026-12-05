@@ -1,4 +1,4 @@
-// น้องหมา
+// หมา
 import { Blush, Collar, Drop, Eyes, INK, MuzzleMouth } from './parts'
 
 const C = {

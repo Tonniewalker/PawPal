@@ -15,6 +15,7 @@ import { getSpecies } from '../species'
 const pctX = (x) => `${(x / 390) * 100}%`
 const pctBottom = (y) => `${((760 - y) / 760) * 100}%`
 const TRAY_SIZE = 3
+const SHOP_SLOT = 'shop'
 
 const roundBtn =
   'flex h-14 w-14 items-center justify-center rounded-full border-[3px] border-white text-3xl shadow-[0_3px_0_rgba(46,58,89,0.18)] active:translate-y-0.5'
@@ -41,7 +42,7 @@ export default function Home({ room, pet, now, care, welcome, onDismissWelcome, 
   const petBoxRef = useRef(null)
   const petSvg = () => petBoxRef.current?.querySelector('svg')
 
-  // ===== ปฏิกิริยาของน้อง =====
+  // ===== ปฏิกิริยาของสัตว์เลี้ยง =====
   const [hopKey, setHopKey] = useState(0)
   const [pops, setPops] = useState([])
   const [levelUp, setLevelUp] = useState(null)
@@ -114,7 +115,7 @@ export default function Home({ room, pet, now, care, welcome, onDismissWelcome, 
     if (!r) return
     if (r.times > 0) care.logPat(r.times)
     else if (r.moved < 10) {
-      // แตะเฉย ๆ → น้องกระโดด
+      // แตะ → กระโดด
       if (pet.asleep) speak('Zzz…')
       else setHopKey((k) => k + 1)
     }
@@ -129,8 +130,10 @@ export default function Home({ room, pet, now, care, welcome, onDismissWelcome, 
   }
 
   // ===== ห้องครัว =====
-  const foodKeys = Object.keys(FOODS)
-  const [trayStart, setTrayStart] = useState(0)
+  // อาหารที่มี + ช่องไปร้านค้า
+  const foodKeys = [...Object.keys(FOODS).filter((k) => foodCount(pet, k) > 0), SHOP_SLOT]
+  const [trayIndex, setTrayIndex] = useState(0)
+  const trayStart = Math.min(trayIndex, Math.max(0, foodKeys.length - TRAY_SIZE))
   const trayKeys = foodKeys.slice(trayStart, trayStart + TRAY_SIZE)
   const [nearMouth, setNearMouth] = useState(false)
   const food = useDrag({
@@ -215,7 +218,7 @@ export default function Home({ room, pet, now, care, welcome, onDismissWelcome, 
           <R.Back time={time} />
         </svg>
 
-        {/* ตัวน้อง */}
+        {/* สัตว์เลี้ยง */}
         {away ? (
           <Link
             to="/bedroom"
@@ -261,6 +264,7 @@ export default function Home({ room, pet, now, care, welcome, onDismissWelcome, 
                   bubbles={room === 'bathroom' ? bubbles : []}
                   say={say}
                   carry={fetchToy.carrying ? pet.species : null}
+                  outfit={pet.worn}
                 />
               </div>
             </div>
@@ -317,26 +321,26 @@ export default function Home({ room, pet, now, care, welcome, onDismissWelcome, 
         {room === 'kitchen' && !away && (
           <>
             {trayKeys.map((key, i) => {
-              const f = FOODS[key]
-              const count = foodCount(pet, key)
               const pos = { left: pctX(PLATE_X[i]), bottom: pctBottom(PLATE_Y - 6) }
-              // หมดแล้ว → แตะเพื่อไปซื้อที่ร้าน
-              if (count <= 0) {
+              // ช่องไปซื้อที่ร้าน
+              if (key === SHOP_SLOT) {
                 return (
                   <Link
                     key={key}
                     to="/shop"
-                    aria-label={`${f.label}หมดแล้ว ไปซื้อที่ร้าน`}
+                    aria-label="ไปซื้ออาหารที่ร้าน"
                     className="absolute z-10 -translate-x-1/2 text-[44px] leading-none"
                     style={pos}
                   >
-                    <span className="opacity-35 grayscale">{f.icon}</span>
+                    <span className="opacity-60">🛒</span>
                     <span className="absolute -bottom-3 -right-4 flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-white bg-sun px-1 text-base font-bold">
                       +
                     </span>
                   </Link>
                 )
               }
+              const f = FOODS[key]
+              const count = foodCount(pet, key)
               return (
                 <button
                   key={key}
@@ -357,7 +361,7 @@ export default function Home({ room, pet, now, care, welcome, onDismissWelcome, 
             {/* ลูกศรเลื่อนอาหาร */}
             <button
               type="button"
-              onClick={() => setTrayStart((n) => Math.max(0, n - 1))}
+              onClick={() => setTrayIndex(Math.max(0, trayStart - 1))}
               disabled={trayStart === 0}
               aria-label="อาหารก่อนหน้า"
               className="absolute left-1 z-10 flex h-10 w-8 items-center justify-center rounded-full bg-white/90 text-xl font-bold shadow disabled:opacity-0"
@@ -367,7 +371,7 @@ export default function Home({ room, pet, now, care, welcome, onDismissWelcome, 
             </button>
             <button
               type="button"
-              onClick={() => setTrayStart((n) => Math.min(foodKeys.length - TRAY_SIZE, n + 1))}
+              onClick={() => setTrayIndex(trayStart + 1)}
               disabled={trayStart >= foodKeys.length - TRAY_SIZE}
               aria-label="อาหารถัดไป"
               className="absolute right-1 z-10 flex h-10 w-8 items-center justify-center rounded-full bg-white/90 text-xl font-bold shadow disabled:opacity-0"

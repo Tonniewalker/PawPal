@@ -1,5 +1,6 @@
 import { ToyShape } from '../Toy'
 import { getPetBody } from './index'
+import { Outfit } from './Outfit'
 import { Hearts } from './parts'
 
 // ตำแหน่งคราบสกปรก
@@ -7,8 +8,8 @@ const DIRT_SPOTS = [
   [76, 150], [124, 162], [100, 180], [133, 136], [66, 126], [110, 143],
 ]
 
-// กรอบสัตว์เลี้ยง: ลูกโป่งคำพูด เงา หัวใจ คราบ ฟองสบู่ ของเล่นที่คาบ
-export default function PetAvatar({ species, face = 'normal', level = 1, scale = 1, hopKey = 0, emoji, moodLabel, label, dirt = 0, bubbles = [], say, carry }) {
+// กรอบสัตว์เลี้ยง: ลูกโป่งคำพูด เงา หัวใจ คราบ ฟองสบู่ ของเล่นที่คาบ ชุดที่ใส่
+export default function PetAvatar({ species, face = 'normal', level = 1, scale = 1, hopKey = 0, emoji, moodLabel, label, dirt = 0, bubbles = [], say, carry, outfit }) {
   const Body = getPetBody(species)
   const spots = Math.ceil(dirt * DIRT_SPOTS.length)
 
@@ -32,6 +33,7 @@ export default function PetAvatar({ species, face = 'normal', level = 1, scale =
         {/* เงาบนพื้น */}
         <ellipse cx="100" cy="193" rx="54" ry="6" fill="rgba(30,50,20,0.18)" />
         <Body face={face} level={level} />
+        {outfit && <Outfit species={species} worn={outfit} level={level} asleep={face === 'sleep'} />}
         {DIRT_SPOTS.slice(0, spots).map(([x, y]) => (
           <ellipse key={`${x}-${y}`} cx={x} cy={y} rx="7" ry="5" fill="#7A5A3E" opacity="0.5" />
         ))}

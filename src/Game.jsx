@@ -8,7 +8,8 @@ import Diary from './pages/Diary'
 import Settings from './pages/Settings'
 import Play from './pages/Play'
 import Shop from './pages/Shop'
-import { AWAY_NOTICE_MS, COINS, DIARY_LIMIT, FOODS, FULL, GAME, PAT, SLEEP, TOY, WASH } from './config'
+import Wardrobe from './pages/Wardrobe'
+import { AWAY_NOTICE_MS, COINS, DIARY_LIMIT, FOOD_GROUPS, FOODS, FULL, GAME, OUTFITS, PAT, SLEEP, TOY, WASH } from './config'
 import { getSpecies } from './species'
 import { applyTime, createPet, dayKey, foodCount, formatDuration, getLevel, HOUR, makeDiaryEntry, MINUTE } from './petLogic'
 
@@ -187,7 +188,7 @@ export default function Game({ store, account, notice: initialNotice }) {
       if (food.fun) add.fun = food.fun
       const set = {}
       if (food.price > 0) set.inventory = { ...p.inventory, [foodKey]: p.inventory[foodKey] - 1 }
-      return applyCare(p, { add, set, exp: food.exp, entries: [['feed', `กิน${food.label}`]] })
+      return applyCare(p, { add, set, exp: food.exp, entries: [['feed', `${FOOD_GROUPS.find((g) => g.key === food.group).verb}${food.label}`]] })
     },
     // มินิเกม: เช็กก่อนเริ่มเล่น
     canPlay() {
@@ -213,6 +214,30 @@ export default function Game({ store, account, notice: initialNotice }) {
       const { price } = FOODS[foodKey]
       if (p.coins < price) return { ok: false, say: 'เหรียญไม่พอ' }
       updatePet({ ...p, coins: p.coins - price, inventory: { ...p.inventory, [foodKey]: (p.inventory[foodKey] ?? 0) + 1 } })
+      return { ok: true }
+    },
+    // ร้านค้า: ซื้อชุดแล้วใส่เลย
+    buyOutfit(id) {
+      const p = current()
+      const item = OUTFITS[id]
+      if (p.wardrobe.includes(id)) return { ok: false }
+      if (getLevel(p.exp).level < item.level) return { ok: false, say: `ปลดล็อกที่ Lv.${item.level}` }
+      if (p.coins < item.price) return { ok: false, say: 'เหรียญไม่พอ' }
+      updatePet({ ...p, coins: p.coins - item.price, wardrobe: [...p.wardrobe, id], worn: { ...p.worn, [item.slot]: id } })
+      addDiary(makeDiaryEntry('outfit', `ซื้อ${item.label} (${item.price} เหรียญ)`))
+      return { ok: true }
+    },
+    // ใส่ชุดที่มี
+    wear(id) {
+      const p = current()
+      if (!p.wardrobe.includes(id)) return { ok: false }
+      updatePet({ ...p, worn: { ...p.worn, [OUTFITS[id].slot]: id } })
+      return { ok: true }
+    },
+    // ถอดชุดในช่อง slot
+    takeOff(slot) {
+      const p = current()
+      updatePet({ ...p, worn: { ...p.worn, [slot]: null } })
       return { ok: true }
     },
     // ห้องนั่งเล่น: ลูบตัว
@@ -337,7 +362,8 @@ export default function Game({ store, account, notice: initialNotice }) {
           }
         />
       ))}
-      <Route path="/shop" element={<Shop pet={pet} onBuy={care.buy} />} />
+      <Route path="/shop" element={<Shop pet={pet} care={care} />} />
+      <Route path="/wardrobe" element={<Wardrobe pet={pet} care={care} />} />
       <Route path="/play" element={<Play pet={pet} now={now} care={care} />} />
       <Route path="/diary" element={<Diary pet={pet} diary={diary} now={now} />} />
       <Route

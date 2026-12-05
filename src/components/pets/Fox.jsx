@@ -1,4 +1,4 @@
-// น้องจิ้งจอก
+// จิ้งจอก
 import { Blush, Collar, Drop, Eyes, INK, MuzzleMouth } from './parts'
 
 const C = {

@@ -1,5 +1,5 @@
 // ===== Logic ของสัตว์เลี้ยง =====
-import { DATA_VERSION, DEFAULT_SPECIES, EXP_PER_LEVEL, FOODS, LOW, SLEEP, START_COINS, START_VALUE, STARTER_FOODS } from './config'
+import { DATA_VERSION, DEFAULT_SPECIES, EXP_PER_LEVEL, FOODS, LOW, OUTFITS, SLEEP, START_COINS, START_VALUE, STARTER_FOODS } from './config'
 import { getSpecies, isSpecies } from './species'
 
 export const MINUTE = 60 * 1000
@@ -23,6 +23,8 @@ export function createPet({ name, species = DEFAULT_SPECIES }, now) {
     coins: START_COINS,
     inventory: { ...STARTER_FOODS }, // อาหารที่มี
     lastBonusDay: null, // วันที่รับโบนัสรายวันล่าสุด
+    wardrobe: [], // ชุดที่มี
+    worn: { head: null, face: null, body: null }, // ชุดที่ใส่อยู่
     adoptedAt: now,
     lastUpdated: now, // เวลาที่คำนวณค่าสถานะล่าสุด
   }
@@ -53,8 +55,20 @@ export function normalizePet(raw) {
     coins: Math.max(0, Math.floor(num(pet.coins, START_COINS))),
     inventory: normalizeInventory(pet.inventory ?? STARTER_FOODS),
     lastBonusDay: typeof pet.lastBonusDay === 'string' ? pet.lastBonusDay : null,
+    ...normalizeWardrobe(pet.wardrobe, pet.worn),
     adoptedAt: num(pet.adoptedAt, pet.lastUpdated),
   }
+}
+
+// ตรวจตู้เสื้อผ้า
+function normalizeWardrobe(rawOwned, rawWorn) {
+  const wardrobe = Array.isArray(rawOwned) ? [...new Set(rawOwned.filter((id) => OUTFITS[id]))] : []
+  const worn = { head: null, face: null, body: null }
+  for (const slot of Object.keys(worn)) {
+    const id = rawWorn?.[slot]
+    if (wardrobe.includes(id) && OUTFITS[id].slot === slot) worn[slot] = id
+  }
+  return { wardrobe, worn }
 }
 
 // ตรวจกระเป๋าอาหาร
