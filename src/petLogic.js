@@ -1,5 +1,5 @@
 // ===== Logic ของสัตว์เลี้ยง =====
-import { ACHIEVEMENTS, COINS, DATA_VERSION, DEFAULT_SPECIES, EXP_PER_LEVEL, FOODS, LOW, MISSIONS, MISSIONS_PER_DAY, OUTFITS, SLEEP, START_COINS, START_VALUE, STARTER_FOODS } from './config'
+import { ACHIEVEMENTS, COINS, DATA_VERSION, DEFAULT_SPECIES, EXP_PER_LEVEL, FOODS, GAME, LOW, MISSIONS, MISSIONS_PER_DAY, OUTFITS, SLEEP, START_COINS, START_VALUE, STARTER_FOODS } from './config'
 import { getSpecies, isSpecies } from './species'
 
 export const MINUTE = 60 * 1000
@@ -242,6 +242,11 @@ export function track(pet, stat, now, n = 1) {
     counts: { ...pet.counts, [stat]: (pet.counts[stat] ?? 0) + n },
     today: { ...today, counts: { ...today.counts, [stat]: (today.counts[stat] ?? 0) + n } },
   }
+}
+
+// เหรียญจากมินิเกมที่ยังได้อีกวันนี้
+export function gameCoinsLeft(pet, now) {
+  return Math.max(0, GAME.dailyCoinCap - (currentToday(pet, now).counts.gameCoins ?? 0))
 }
 
 // สถานะภารกิจ: [{ id, progress, done, claimed }]

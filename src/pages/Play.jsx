@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import PetAvatar from '../components/pets/PetAvatar'
 import { Coin } from '../components/TopBar'
 import { COINS, GAME } from '../config'
-import { getLevel, getTimeOfDay } from '../petLogic'
+import { gameCoinsLeft, getLevel, getTimeOfDay } from '../petLogic'
 import { getSpecies } from '../species'
 
 // ===== มินิเกม Catch the Food =====
@@ -110,7 +110,7 @@ export default function Play({ pet, now, care }) {
 
       if (g.elapsed >= GAME.durationSec) {
         const reward = careRef.current.playGame(g.coins)
-        setResult({ ...reward, gameCoins: g.coins })
+        setResult(reward)
         setPhase('done')
         return
       }
@@ -222,7 +222,9 @@ export default function Play({ pet, now, care }) {
                 <b className="text-berry">{GAME.coins.bad}</b>
               </li>
             </ul>
-            <p className="mt-3 text-sm text-ink/60">{GAME.durationSec} วินาที</p>
+            <p className="mt-3 text-sm text-ink/60">
+              {GAME.durationSec} วินาที · วันนี้ได้เหรียญอีก {gameCoinsLeft(pet, now)}/{GAME.dailyCoinCap}
+            </p>
             {check.ok ? (
               <button type="button" onClick={start} className={`${bigBtn} mt-4 border-sun-dark bg-sun`}>
                 เริ่มเล่น
@@ -254,6 +256,7 @@ export default function Play({ pet, now, care }) {
             <p className="mt-2 flex items-center justify-center gap-2 text-5xl font-bold tabular-nums">
               +{result.gameCoins} <Coin size={44} />
             </p>
+            {result.capped && <p className="mt-1 text-sm font-semibold text-berry">ครบเพดานเหรียญจากเกมวันนี้แล้ว</p>}
             <ul className="mt-4 space-y-1.5 text-left">
               <li className="flex items-center justify-between rounded-xl bg-paper px-3 py-2">
                 <span>😊 ความสุข / 🌙 พลังงาน</span>

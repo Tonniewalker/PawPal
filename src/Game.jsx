@@ -9,10 +9,10 @@ import Settings from './pages/Settings'
 import Play from './pages/Play'
 import Shop from './pages/Shop'
 import Wardrobe from './pages/Wardrobe'
-import { AWAY_NOTICE_MS, COINS, DIARY_LIMIT, FOOD_GROUPS, FOODS, FULL, GAME, OUTFITS, PAT, SLEEP, TOY, WASH } from './config'
+import { AWAY_NOTICE_MS, COINS, DIARY_LIMIT, FOOD_GROUPS, FOODS, FULL, GAME, OUTFITS, PAT, TOY, WASH } from './config'
 import { getSpecies } from './species'
 import Missions from './pages/Missions'
-import { achievementList, applyTime, createPet, currentToday, dailyBonus, dayKey, foodCount, formatDuration, getLevel, HOUR, makeDiaryEntry, MINUTE, missionList, nextStreak, track } from './petLogic'
+import { achievementList, applyTime, createPet, currentToday, dailyBonus, dayKey, foodCount, formatDuration, getLevel, HOUR, gameCoinsLeft, makeDiaryEntry, MINUTE, missionList, nextStreak, track } from './petLogic'
 
 // บันทึกโดยไม่รอผล
 function persist(promise) {
@@ -204,16 +204,20 @@ export default function Game({ store, account, notice: initialNotice }) {
       return { ok: true }
     },
     // มินิเกม: รับรางวัล
+    // ได้เหรียญไม่เกินเพดานต่อวัน
     playGame(gameCoins) {
-      const p = current()
-      return applyCare(p, {
+      const t = Date.now()
+      const given = Math.min(gameCoins, gameCoinsLeft(current(), t))
+      const p = track(current(), 'gameCoins', t, given)
+      const result = applyCare(p, {
         add: { fun: GAME.fun, energy: -GAME.energyCost },
         exp: GAME.exp,
         expCoins: false,
-        bonusCoins: gameCoins,
+        bonusCoins: given,
         stats: ['game'],
-        entries: [['game', `เล่น Catch the Food ได้ ${gameCoins} เหรียญ`]],
+        entries: [['game', `เล่น Catch the Food ได้ ${given} เหรียญ`]],
       })
+      return { ...result, gameCoins: given, capped: given < gameCoins }
     },
     // ร้านค้า: ซื้ออาหาร
     buy(foodKey) {
@@ -313,7 +317,7 @@ export default function Game({ store, account, notice: initialNotice }) {
       const p = current()
       if (p.asleep) return { ok: false }
       if (p.energy >= FULL) return { ok: false, say: 'ยังไม่ง่วงเลย' }
-      return applyCare(p, { set: { asleep: true }, exp: SLEEP.exp, stats: ['sleep'], entries: [['sleep', 'เข้านอน']] })
+      return applyCare(p, { set: { asleep: true }, stats: ['sleep'], entries: [['sleep', 'เข้านอน']] })
     },
     wake() {
       const p = current()

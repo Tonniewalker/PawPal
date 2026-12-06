@@ -15,6 +15,7 @@ export const STORAGE_KEYS = {
   pet: 'pawpal:pet',
   diary: 'pawpal:diary',
   guest: 'pawpal:guest', // เลือกเล่นแบบ Guest แล้ว
+  demo: 'pawpal:demo', // เปิดปุ่มจำลองเวลา
   // key ข้อมูลรุ่นแรก
   legacyDog: 'dog',
   legacyDiary: 'diary',
@@ -176,6 +177,7 @@ export const TOY = {
 export const GAME = {
   durationSec: 30,
   coins: { treat: 1, coin: 3, bad: -2 }, // ขนม / เหรียญ / ขยะ
+  dailyCoinCap: 150, // เหรียญจากเกมสูงสุดต่อวัน
   fun: 15, // ความสุขที่เพิ่ม
   energyCost: 10, // พลังงานที่ใช้
   minEnergy: 20, // พลังงานขั้นต่ำที่เล่นได้
@@ -189,4 +191,4 @@ export const PAT = { distance: 140, fun: 5, exp: 4 }
 export const WASH = { bubbleDistance: 45, cleanPerBubble: 4, maxBubbles: 16, exp: 10 }
 
 // นอน: พลังงานที่ฟื้นต่อชั่วโมง
-export const SLEEP = { recoverPerHour: 25, exp: 8 }
+export const SLEEP = { recoverPerHour: 25 }

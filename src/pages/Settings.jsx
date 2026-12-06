@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import AccountSection from '../components/AccountSection'
 import PageHeader from '../components/PageHeader'
+import { APP_FULL_NAME, STORAGE_KEYS } from '../config'
 import { getSpecies } from '../species'
 
 // ตัวเลือกจำลองเวลา
@@ -10,12 +11,40 @@ const SKIPS = [
   { hours: 24, label: '1 วัน' },
 ]
 
+// ปุ่มจำลองเวลา: เปิดเสมอตอน npm run dev, บนเว็บจริงแตะชื่อแอปท้ายหน้า 5 ครั้ง
+const DEMO_TAPS = 5
+
+function readDemo() {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.demo) === 'on'
+  } catch {
+    return false
+  }
+}
+
 export default function Settings({ pet, account, onRename, onSimulateAway, onReset }) {
   const [name, setName] = useState(pet.name)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
   const { label } = getSpecies(pet.species)
+  const [demo, setDemo] = useState(() => import.meta.env.DEV || readDemo())
+  const taps = useRef({ count: 0, at: 0 })
+
+  function tapAppName() {
+    const t = Date.now()
+    const n = t - taps.current.at < 1500 ? taps.current.count + 1 : 1
+    taps.current = { count: n, at: t }
+    if (n < DEMO_TAPS) return
+    taps.current.count = 0
+    const next = !demo
+    try {
+      localStorage.setItem(STORAGE_KEYS.demo, next ? 'on' : 'off')
+    } catch {
+      // ข้าม
+    }
+    setDemo(next)
+  }
 
   function handleRename(e) {
     e.preventDefault()
@@ -62,7 +91,7 @@ export default function Settings({ pet, account, onRename, onSimulateAway, onRes
       </section>
 
       {/* โหมดเดโม */}
-      <section>
+      {demo && <section>
         <h2 className="text-lg font-bold">ทดลองระบบเวลา</h2>
         <p className="mt-1 text-[15px] leading-relaxed text-ink/70">
           ย้อนเวลาที่บันทึกไว้ แล้วเปิดแอปใหม่ ให้ผลเหมือนผู้ใช้ปิดแอปไปจริง ๆ
@@ -80,7 +109,7 @@ export default function Settings({ pet, account, onRename, onSimulateAway, onRes
             </button>
           ))}
         </div>
-      </section>
+      </section>}
 
       {/* เริ่มใหม่ */}
       <section>
@@ -118,6 +147,10 @@ export default function Settings({ pet, account, onRename, onSimulateAway, onRes
           </div>
         )}
       </section>
+
+      <button type="button" onClick={tapAppName} className="block w-full select-none py-2 text-center text-sm text-ink/40">
+        {APP_FULL_NAME}
+      </button>
       </div>
     </div>
   )
