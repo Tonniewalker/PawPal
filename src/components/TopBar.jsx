@@ -45,7 +45,7 @@ function LevelRing({ level, progress }) {
 const pill = 'rounded-full bg-white/90 shadow-[0_3px_0_rgba(46,58,89,0.12)]'
 
 // แถบบน: เลเวล ชื่อ เหรียญ เมนู
-export default function TopBar({ level, progress, name, stageName, coins = 0 }) {
+export default function TopBar({ level, progress, name, stageName, coins = 0, claimable = 0 }) {
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
@@ -58,7 +58,16 @@ export default function TopBar({ level, progress, name, stageName, coins = 0 }) 
         </div>
       </div>
 
-      <Link to="/shop" className={`pointer-events-auto ml-auto flex items-center gap-1.5 py-1.5 pl-1.5 pr-3 ${pill}`} aria-label={`มีเหรียญ ${coins} ไปร้านค้า`}>
+      <Link to="/missions" className={`pointer-events-auto relative ml-auto flex h-11 w-11 items-center justify-center text-xl ${pill}`} aria-label={`ภารกิจ${claimable ? ` (รอรับรางวัล ${claimable})` : ''}`}>
+        📋
+        {claimable > 0 && (
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-berry px-1 text-xs font-bold text-white">
+            {claimable}
+          </span>
+        )}
+      </Link>
+
+      <Link to="/shop" className={`pointer-events-auto flex items-center gap-1.5 py-1.5 pl-1.5 pr-3 ${pill}`} aria-label={`มีเหรียญ ${coins} ไปร้านค้า`}>
         <Coin />
         <span className="text-base font-bold tabular-nums">{coins}</span>
       </Link>
@@ -78,7 +87,10 @@ export default function TopBar({ level, progress, name, stageName, coins = 0 }) 
             {/* แตะที่ว่างเพื่อปิดเมนู */}
             <button type="button" aria-label="ปิดเมนู" className="fixed inset-0 cursor-default" onClick={() => setMenuOpen(false)} />
             <nav className="toast-in absolute right-0 top-12 w-44 overflow-hidden rounded-2xl border-2 border-line bg-white shadow-lg">
-              <Link to="/diary" className="flex items-center gap-2 px-4 py-3 font-semibold hover:bg-paper">
+              <Link to="/missions" className="flex items-center gap-2 px-4 py-3 font-semibold hover:bg-paper">
+                <span aria-hidden="true">📋</span> ภารกิจ
+              </Link>
+              <Link to="/diary" className="flex items-center gap-2 border-t-2 border-line px-4 py-3 font-semibold hover:bg-paper">
                 <span aria-hidden="true">📖</span> สมุดบันทึก
               </Link>
               <Link to="/settings" className="flex items-center gap-2 border-t-2 border-line px-4 py-3 font-semibold hover:bg-paper">

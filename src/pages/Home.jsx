@@ -8,7 +8,7 @@ import ThrowToy from '../components/rooms/ThrowToy'
 import { isInside, useDrag } from '../components/rooms/useDrag'
 import { useFetch } from '../components/rooms/useFetch'
 import { FOODS, PAT, STATS, WASH } from '../config'
-import { foodCount, formatDuration, getLevel, getMood, getStage, getTimeOfDay } from '../petLogic'
+import { claimableCount, foodCount, formatDuration, getLevel, getMood, getStage, getTimeOfDay } from '../petLogic'
 import { getSpecies } from '../species'
 
 // แปลงพิกัดฉาก 390×760 เป็น %
@@ -421,7 +421,7 @@ export default function Home({ room, pet, now, care, welcome, onDismissWelcome, 
       {/* ปิดไฟ = ห้องมืด */}
       {sleepingHere && <div className="pointer-events-none absolute inset-0 z-20 bg-[#141634]/55" aria-hidden="true" />}
 
-      <TopBar level={level} progress={progress} name={pet.name} stageName={stage.name} coins={pet.coins} />
+      <TopBar level={level} progress={progress} name={pet.name} stageName={stage.name} coins={pet.coins} claimable={claimableCount(pet, now)} />
 
       {/* ===== การ์ดแจ้งเตือนใต้แถบบน ===== */}
       <div className="absolute inset-x-3 top-[80px] z-30 space-y-2">

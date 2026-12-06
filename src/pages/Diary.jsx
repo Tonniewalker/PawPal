@@ -17,6 +17,8 @@ const ICONS = {
   game: '🎮',
   toy: '🧸',
   outfit: '👒',
+  mission: '📋',
+  achievement: '🏆',
   rename: '✏️',
   return: '👋',
 }

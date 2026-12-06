@@ -5,7 +5,7 @@ export const APP_NAME = 'PawPal'
 export const APP_FULL_NAME = 'PawPal เลี้ยงสัตว์'
 
 // รุ่นของโครงข้อมูล
-export const DATA_VERSION = 6
+export const DATA_VERSION = 7
 
 // ชนิดสัตว์เริ่มต้น
 export const DEFAULT_SPECIES = 'dog'
@@ -94,6 +94,39 @@ export const COINS = {
   perExp: 0.5, // เหรียญต่อ EXP
   levelUp: 30, // เลเวลอัป
   daily: 20, // โบนัสรายวัน
+  streakStep: 5, // เข้าเล่นต่อเนื่อง: เพิ่มวันละ
+  streakMaxDays: 7, // เพิ่มได้ถึงวันที่
+}
+
+// ===== ภารกิจรายวัน =====
+// สุ่มวันละ count ข้อ · stat = ตัวนับของวันนั้น
+export const MISSIONS_PER_DAY = 3
+export const MISSIONS = {
+  feed: { label: 'ให้อาหาร 3 ครั้ง', icon: '🍖', stat: 'feed', goal: 3, coins: 15 },
+  drink: { label: 'ให้ดื่มน้ำ 2 ครั้ง', icon: '💧', stat: 'drink', goal: 2, coins: 15 },
+  pat: { label: 'ลูบตัว 10 ครั้ง', icon: '🤚', stat: 'pat', goal: 10, coins: 15 },
+  wash: { label: 'อาบน้ำ 1 ครั้ง', icon: '🛁', stat: 'wash', goal: 1, coins: 15 },
+  toy: { label: 'เล่นโยนของเล่น 3 ครั้ง', icon: '🧸', stat: 'toy', goal: 3, coins: 15 },
+  game: { label: 'เล่น Catch the Food 1 รอบ', icon: '🎮', stat: 'game', goal: 1, coins: 20 },
+  sleep: { label: 'พาเข้านอน 1 ครั้ง', icon: '🌙', stat: 'sleep', goal: 1, coins: 15 },
+  buy: { label: 'ซื้อของในร้าน 1 ชิ้น', icon: '🛒', stat: 'buy', goal: 1, coins: 15 },
+}
+
+// ===== ความสำเร็จ =====
+// stat: ตัวนับรวม หรือ level / wardrobe / streak / days
+export const ACHIEVEMENTS = {
+  firstMeal: { label: 'มื้อแรก', desc: 'ให้อาหารครั้งแรก', icon: '🥣', stat: 'feed', goal: 1, coins: 10 },
+  foodie: { label: 'นักชิม', desc: 'ให้อาหาร 50 ครั้ง', icon: '🍕', stat: 'feed', goal: 50, coins: 50 },
+  petting: { label: 'มือนุ่ม', desc: 'ลูบตัว 100 ครั้ง', icon: '🤚', stat: 'pat', goal: 100, coins: 40 },
+  clean: { label: 'หอมสะอาด', desc: 'อาบน้ำ 20 ครั้ง', icon: '🫧', stat: 'wash', goal: 20, coins: 40 },
+  sleepy: { label: 'นอนหลับฝันดี', desc: 'เข้านอน 10 ครั้ง', icon: '🌙', stat: 'sleep', goal: 10, coins: 30 },
+  gamer: { label: 'นักเล่นเกม', desc: 'เล่น Catch the Food 10 รอบ', icon: '🎮', stat: 'game', goal: 10, coins: 40 },
+  fetcher: { label: 'คาบเก่ง', desc: 'คาบของเล่นกลับมา 30 ครั้ง', icon: '🧸', stat: 'toy', goal: 30, coins: 40 },
+  fashion: { label: 'แฟชั่นนิสต้า', desc: 'มีชุดแต่งตัว 5 ชิ้น', icon: '👒', stat: 'wardrobe', goal: 5, coins: 50 },
+  level5: { label: 'โตขึ้นแล้ว', desc: 'ถึง Lv.5', icon: '⭐', stat: 'level', goal: 5, coins: 50 },
+  level10: { label: 'ซูเปอร์สตาร์', desc: 'ถึง Lv.10', icon: '🌟', stat: 'level', goal: 10, coins: 100 },
+  streak7: { label: 'ไม่ขาดสักวัน', desc: 'เข้าเล่นต่อเนื่อง 7 วัน', icon: '🔥', stat: 'streak', goal: 7, coins: 70 },
+  days30: { label: 'เพื่อนรัก', desc: 'เลี้ยงมาครบ 30 วัน', icon: '💖', stat: 'days', goal: 30, coins: 100 },
 }
 
 // ===== ตู้เสื้อผ้า =====

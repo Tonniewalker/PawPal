@@ -1,5 +1,5 @@
 // ===== Logic ของสัตว์เลี้ยง =====
-import { DATA_VERSION, DEFAULT_SPECIES, EXP_PER_LEVEL, FOODS, LOW, OUTFITS, SLEEP, START_COINS, START_VALUE, STARTER_FOODS } from './config'
+import { ACHIEVEMENTS, COINS, DATA_VERSION, DEFAULT_SPECIES, EXP_PER_LEVEL, FOODS, LOW, MISSIONS, MISSIONS_PER_DAY, OUTFITS, SLEEP, START_COINS, START_VALUE, STARTER_FOODS } from './config'
 import { getSpecies, isSpecies } from './species'
 
 export const MINUTE = 60 * 1000
@@ -23,6 +23,11 @@ export function createPet({ name, species = DEFAULT_SPECIES }, now) {
     coins: START_COINS,
     inventory: { ...STARTER_FOODS }, // อาหารที่มี
     lastBonusDay: null, // วันที่รับโบนัสรายวันล่าสุด
+    streak: 1, // เข้าเล่นต่อเนื่องกี่วัน
+    bestStreak: 1,
+    counts: {}, // ตัวนับการดูแลทั้งหมด
+    today: newToday(dayKey(now)), // ภารกิจวันนี้
+    achievements: [], // ความสำเร็จที่รับรางวัลแล้ว
     wardrobe: [], // ชุดที่มี
     worn: { head: null, face: null, body: null }, // ชุดที่ใส่อยู่
     adoptedAt: now,
@@ -55,8 +60,34 @@ export function normalizePet(raw) {
     coins: Math.max(0, Math.floor(num(pet.coins, START_COINS))),
     inventory: normalizeInventory(pet.inventory ?? STARTER_FOODS),
     lastBonusDay: typeof pet.lastBonusDay === 'string' ? pet.lastBonusDay : null,
+    streak: Math.max(1, Math.floor(num(pet.streak, 1))),
+    bestStreak: Math.max(1, Math.floor(num(pet.bestStreak, num(pet.streak, 1)))),
+    counts: normalizeCounts(pet.counts),
+    today: normalizeToday(pet.today),
+    achievements: Array.isArray(pet.achievements) ? pet.achievements.filter((id) => ACHIEVEMENTS[id]) : [],
     ...normalizeWardrobe(pet.wardrobe, pet.worn),
     adoptedAt: num(pet.adoptedAt, pet.lastUpdated),
+  }
+}
+
+function normalizeCounts(raw) {
+  const counts = {}
+  for (const [key, value] of Object.entries(raw ?? {})) {
+    const n = Math.floor(num(value, 0))
+    if (n > 0) counts[key] = n
+  }
+  return counts
+}
+
+function normalizeToday(raw) {
+  if (!raw || typeof raw.day !== 'string') return null
+  const missions = Array.isArray(raw.missions) ? raw.missions.filter((id) => MISSIONS[id]) : []
+  if (!missions.length) return null
+  return {
+    day: raw.day,
+    missions,
+    counts: normalizeCounts(raw.counts),
+    claimed: Array.isArray(raw.claimed) ? raw.claimed.filter((id) => missions.includes(id)) : [],
   }
 }
 
@@ -174,4 +205,94 @@ export function getTimeOfDay(now) {
   if (hour >= 6 && hour < 17) return 'day'
   if (hour >= 17 && hour < 19) return 'evening'
   return 'night'
+}
+
+// ===== ภารกิจรายวัน =====
+
+// สุ่มภารกิจจากวันที่ (วันเดียวกันได้ชุดเดิม)
+export function pickMissions(day) {
+  let seed = [...day].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    return seed / 2 ** 32
+  }
+  const ids = Object.keys(MISSIONS)
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[ids[i], ids[j]] = [ids[j], ids[i]]
+  }
+  return ids.slice(0, MISSIONS_PER_DAY)
+}
+
+function newToday(day) {
+  return { day, missions: pickMissions(day), counts: {}, claimed: [] }
+}
+
+// ภารกิจของวันนี้ (ขึ้นวันใหม่ = ชุดใหม่)
+export function currentToday(pet, now) {
+  const day = dayKey(now)
+  return pet.today?.day === day ? pet.today : newToday(day)
+}
+
+// เพิ่มตัวนับ (ทั้งหมด + วันนี้)
+export function track(pet, stat, now, n = 1) {
+  const today = currentToday(pet, now)
+  return {
+    ...pet,
+    counts: { ...pet.counts, [stat]: (pet.counts[stat] ?? 0) + n },
+    today: { ...today, counts: { ...today.counts, [stat]: (today.counts[stat] ?? 0) + n } },
+  }
+}
+
+// สถานะภารกิจ: [{ id, progress, done, claimed }]
+export function missionList(pet, now) {
+  const today = currentToday(pet, now)
+  return today.missions.map((id) => {
+    const m = MISSIONS[id]
+    const progress = Math.min(m.goal, today.counts[m.stat] ?? 0)
+    return { id, ...m, progress, done: progress >= m.goal, claimed: today.claimed.includes(id) }
+  })
+}
+
+// ===== เข้าเล่นต่อเนื่อง =====
+
+// วันต่อเนื่องเมื่อเปิดแอปวันใหม่
+export function nextStreak(pet, now) {
+  return pet.lastBonusDay === dayKey(now - DAY) ? pet.streak + 1 : 1
+}
+
+// โบนัสรายวันตามวันต่อเนื่อง
+export function dailyBonus(streak) {
+  return COINS.daily + (Math.min(streak, COINS.streakMaxDays) - 1) * COINS.streakStep
+}
+
+// ===== ความสำเร็จ =====
+
+function statValue(pet, stat, now) {
+  switch (stat) {
+    case 'level':
+      return getLevel(pet.exp).level
+    case 'wardrobe':
+      return pet.wardrobe.length
+    case 'streak':
+      return pet.bestStreak
+    case 'days':
+      return Math.floor((now - pet.adoptedAt) / DAY) + 1
+    default:
+      return pet.counts[stat] ?? 0
+  }
+}
+
+// สถานะความสำเร็จ: [{ id, progress, done, claimed }]
+export function achievementList(pet, now) {
+  return Object.entries(ACHIEVEMENTS).map(([id, a]) => {
+    const progress = Math.min(a.goal, statValue(pet, a.stat, now))
+    return { id, ...a, progress, done: progress >= a.goal, claimed: pet.achievements.includes(id) }
+  })
+}
+
+// จำนวนรางวัลที่รอรับ
+export function claimableCount(pet, now) {
+  const ready = (list) => list.filter((x) => x.done && !x.claimed).length
+  return ready(missionList(pet, now)) + ready(achievementList(pet, now))
 }

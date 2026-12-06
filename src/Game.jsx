@@ -11,7 +11,8 @@ import Shop from './pages/Shop'
 import Wardrobe from './pages/Wardrobe'
 import { AWAY_NOTICE_MS, COINS, DIARY_LIMIT, FOOD_GROUPS, FOODS, FULL, GAME, OUTFITS, PAT, SLEEP, TOY, WASH } from './config'
 import { getSpecies } from './species'
-import { applyTime, createPet, dayKey, foodCount, formatDuration, getLevel, HOUR, makeDiaryEntry, MINUTE } from './petLogic'
+import Missions from './pages/Missions'
+import { achievementList, applyTime, createPet, currentToday, dailyBonus, dayKey, foodCount, formatDuration, getLevel, HOUR, makeDiaryEntry, MINUTE, missionList, nextStreak, track } from './petLogic'
 
 // บันทึกโดยไม่รอผล
 function persist(promise) {
@@ -65,11 +66,14 @@ export default function Game({ store, account, notice: initialNotice }) {
             entries.push(makeDiaryEntry('return', `กลับมาหลังหายไป ${formatDuration(awayMs)}`, t))
             setWelcome({ awayMs, before: saved, after: current })
           }
-          // โบนัสรายวัน
+          // โบนัสรายวัน (เพิ่มตามวันต่อเนื่อง)
           if (current.lastBonusDay !== dayKey(t)) {
-            current = { ...current, coins: current.coins + COINS.daily, lastBonusDay: dayKey(t) }
-            entries.unshift(makeDiaryEntry('bonus', `โบนัสรายวัน +${COINS.daily} เหรียญ`, t + 1))
-            setNotice((n) => n ?? `🎁 โบนัสรายวัน +${COINS.daily} เหรียญ`)
+            const streak = nextStreak(current, t)
+            const bonus = dailyBonus(streak)
+            const days = streak > 1 ? ` (ต่อเนื่อง ${streak} วัน)` : ''
+            current = { ...current, coins: current.coins + bonus, lastBonusDay: dayKey(t), streak, bestStreak: Math.max(current.bestStreak, streak) }
+            entries.unshift(makeDiaryEntry('bonus', `โบนัสรายวัน +${bonus} เหรียญ${days}`, t + 1))
+            setNotice((n) => n ?? `🎁 โบนัสรายวัน +${bonus} เหรียญ${streak > 1 ? ` 🔥 ${streak} วัน` : ''}`)
           }
           if (entries.length) {
             list = [...entries, ...list]
@@ -160,7 +164,8 @@ export default function Game({ store, account, notice: initialNotice }) {
     return applyTime(petRef.current, Date.now())
   }
 
-  function applyCare(base, { add = {}, set = {}, exp = 0, expCoins = true, bonusCoins = 0, entries = [] }) {
+  function applyCare(base, { add = {}, set = {}, exp = 0, expCoins = true, bonusCoins = 0, entries = [], stats = [] }) {
+    for (const stat of stats) base = track(base, stat, Date.now())
     const before = getLevel(base.exp).level
     const after = getLevel(base.exp + exp).level
     const coins = (expCoins ? Math.ceil(exp * COINS.perExp) : 0) + (after - before) * COINS.levelUp + bonusCoins
@@ -188,7 +193,8 @@ export default function Game({ store, account, notice: initialNotice }) {
       if (food.fun) add.fun = food.fun
       const set = {}
       if (food.price > 0) set.inventory = { ...p.inventory, [foodKey]: p.inventory[foodKey] - 1 }
-      return applyCare(p, { add, set, exp: food.exp, entries: [['feed', `${FOOD_GROUPS.find((g) => g.key === food.group).verb}${food.label}`]] })
+      const stats = food.group === 'drink' ? ['feed', 'drink'] : ['feed']
+      return applyCare(p, { add, set, exp: food.exp, stats, entries: [['feed', `${FOOD_GROUPS.find((g) => g.key === food.group).verb}${food.label}`]] })
     },
     // มินิเกม: เช็กก่อนเริ่มเล่น
     canPlay() {
@@ -205,6 +211,7 @@ export default function Game({ store, account, notice: initialNotice }) {
         exp: GAME.exp,
         expCoins: false,
         bonusCoins: gameCoins,
+        stats: ['game'],
         entries: [['game', `เล่น Catch the Food ได้ ${gameCoins} เหรียญ`]],
       })
     },
@@ -213,7 +220,7 @@ export default function Game({ store, account, notice: initialNotice }) {
       const p = current()
       const { price } = FOODS[foodKey]
       if (p.coins < price) return { ok: false, say: 'เหรียญไม่พอ' }
-      updatePet({ ...p, coins: p.coins - price, inventory: { ...p.inventory, [foodKey]: (p.inventory[foodKey] ?? 0) + 1 } })
+      updatePet({ ...track(p, 'buy', Date.now()), coins: p.coins - price, inventory: { ...p.inventory, [foodKey]: (p.inventory[foodKey] ?? 0) + 1 } })
       return { ok: true }
     },
     // ร้านค้า: ซื้อชุดแล้วใส่เลย
@@ -223,7 +230,7 @@ export default function Game({ store, account, notice: initialNotice }) {
       if (p.wardrobe.includes(id)) return { ok: false }
       if (getLevel(p.exp).level < item.level) return { ok: false, say: `ปลดล็อกที่ Lv.${item.level}` }
       if (p.coins < item.price) return { ok: false, say: 'เหรียญไม่พอ' }
-      updatePet({ ...p, coins: p.coins - item.price, wardrobe: [...p.wardrobe, id], worn: { ...p.worn, [item.slot]: id } })
+      updatePet({ ...track(p, 'buy', Date.now()), coins: p.coins - item.price, wardrobe: [...p.wardrobe, id], worn: { ...p.worn, [item.slot]: id } })
       addDiary(makeDiaryEntry('outfit', `ซื้อ${item.label} (${item.price} เหรียญ)`))
       return { ok: true }
     },
@@ -240,12 +247,32 @@ export default function Game({ store, account, notice: initialNotice }) {
       updatePet({ ...p, worn: { ...p.worn, [slot]: null } })
       return { ok: true }
     },
+    // รับรางวัลภารกิจรายวัน
+    claimMission(id) {
+      const p = current()
+      const m = missionList(p, Date.now()).find((x) => x.id === id)
+      if (!m?.done || m.claimed) return { ok: false }
+      const t = currentToday(p, Date.now())
+      const today = { ...t, claimed: [...t.claimed, id] }
+      updatePet({ ...p, today, coins: p.coins + m.coins })
+      addDiary(makeDiaryEntry('mission', `ภารกิจสำเร็จ: ${m.label} (+${m.coins} เหรียญ)`))
+      return { ok: true, coins: m.coins }
+    },
+    // รับรางวัลความสำเร็จ
+    claimAchievement(id) {
+      const p = current()
+      const a = achievementList(p, Date.now()).find((x) => x.id === id)
+      if (!a?.done || a.claimed) return { ok: false }
+      updatePet({ ...p, achievements: [...p.achievements, id], coins: p.coins + a.coins })
+      addDiary(makeDiaryEntry('achievement', `ความสำเร็จ "${a.label}" (+${a.coins} เหรียญ)`))
+      return { ok: true, coins: a.coins }
+    },
     // ห้องนั่งเล่น: ลูบตัว
     pat() {
       const p = current()
       if (p.asleep) return ASLEEP
       if (p.fun >= FULL) return { ok: false, say: 'พอแล้ว ขอบคุณนะ 💕' }
-      return applyCare(p, { add: { fun: PAT.fun }, exp: PAT.exp })
+      return applyCare(p, { add: { fun: PAT.fun }, exp: PAT.exp, stats: ['pat'] })
     },
     // บันทึกการลูบลงสมุด
     logPat(times) {
@@ -264,6 +291,7 @@ export default function Game({ store, account, notice: initialNotice }) {
       return applyCare(p, {
         add: { fun: TOY.fun, energy: -TOY.energyCost },
         exp: TOY.exp,
+        stats: ['toy'],
         entries: [['toy', `คาบ${getSpecies(p.species).toy}กลับมา`]],
       })
     },
@@ -278,14 +306,14 @@ export default function Game({ store, account, notice: initialNotice }) {
     wash(bubbles) {
       const p = current()
       const gain = bubbles * WASH.cleanPerBubble
-      return applyCare(p, { add: { clean: gain }, exp: gain >= 10 ? WASH.exp : 0, entries: [['wash', 'อาบน้ำ']] })
+      return applyCare(p, { add: { clean: gain }, exp: gain >= 10 ? WASH.exp : 0, stats: ['wash'], entries: [['wash', 'อาบน้ำ']] })
     },
     // ห้องนอน: ปิดไฟ = นอน / เปิดไฟ = ตื่น
     sleep() {
       const p = current()
       if (p.asleep) return { ok: false }
       if (p.energy >= FULL) return { ok: false, say: 'ยังไม่ง่วงเลย' }
-      return applyCare(p, { set: { asleep: true }, exp: SLEEP.exp, entries: [['sleep', 'เข้านอน']] })
+      return applyCare(p, { set: { asleep: true }, exp: SLEEP.exp, stats: ['sleep'], entries: [['sleep', 'เข้านอน']] })
     },
     wake() {
       const p = current()
@@ -363,6 +391,7 @@ export default function Game({ store, account, notice: initialNotice }) {
         />
       ))}
       <Route path="/shop" element={<Shop pet={pet} care={care} />} />
+      <Route path="/missions" element={<Missions pet={pet} now={now} care={care} />} />
       <Route path="/wardrobe" element={<Wardrobe pet={pet} care={care} />} />
       <Route path="/play" element={<Play pet={pet} now={now} care={care} />} />
       <Route path="/diary" element={<Diary pet={pet} diary={diary} now={now} />} />
